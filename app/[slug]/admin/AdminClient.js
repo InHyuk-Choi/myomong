@@ -1,9 +1,52 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function AdminClient({ slug, tables, wins, viewers }) {
+/* ---------- 업로드 헬퍼: 올리기 전에 캔버스로 용량을 줄임 ---------- */
+async function resizeImage(file, maxDim = 1600, quality = 0.85) {
+  const dataUrl = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+  const img = await new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = dataUrl;
+  });
+  let { width, height } = img;
+  if (Math.max(width, height) > maxDim) {
+    const s = maxDim / Math.max(width, height);
+    width = Math.round(width * s);
+    height = Math.round(height * s);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
+  return new File([blob], 'img.webp', { type: 'image/webp' });
+}
+
+async function uploadFile(file) {
+  let toSend = file;
+  try {
+    toSend = await resizeImage(file);
+  } catch {
+    /* 리사이즈 실패하면 원본으로 */
+  }
+  const fd = new FormData();
+  fd.append('file', toSend);
+  const res = await fetch('/api/upload', { method: 'POST', body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || '업로드 실패');
+  return data.url;
+}
+
+export default function AdminClient({ slug, tables, wins, viewers, settings }) {
   const router = useRouter();
 
   async function logout() {
@@ -14,15 +57,141 @@ export default function AdminClient({ slug, tables, wins, viewers }) {
   return (
     <>
       <div className="adminbar">
-        <h1 style={{ fontSize: 18, flex: 1 }}>{slug} · 관리자</h1>
+        <h1>{slug} · 관리자</h1>
         <a className="btn ghost" href={`/${slug}`}>팬 화면 보기</a>
         <button className="btn ghost" onClick={logout}>로그아웃</button>
       </div>
 
+      <ShowcaseSection settings={settings} router={router} />
       <RouletteSection tables={tables} router={router} />
       <AddWinSection tables={tables} wins={wins} router={router} />
       <DeliverySection viewers={viewers} router={router} />
     </>
+  );
+}
+
+/* ---------------- 꾸미기 (배너/갤러리/문구) ---------------- */
+function ShowcaseSection({ settings, router }) {
+  const [banner, setBanner] = useState(settings?.banner_url || '');
+  const [station, setStation] = useState(settings?.station_url || '');
+  const [tagline, setTagline] = useState(settings?.tagline || '');
+  const [gallery, setGallery] = useState(settings?.gallery || []);
+  const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState(null); // 'banner' | 'gallery'
+  const [msg, setMsg] = useState(null);
+
+  const bannerInput = useRef(null);
+  const galleryInput = useRef(null);
+
+  async function onBannerPick(files) {
+    const f = files?.[0];
+    if (!f) return;
+    setUp('banner'); setMsg(null);
+    try {
+      const url = await uploadFile(f);
+      setBanner(url);
+    } catch (e) {
+      setMsg({ ok: false, t: e.message });
+    } finally { setUp(null); }
+  }
+
+  async function onGalleryPick(files) {
+    const arr = Array.from(files || []);
+    if (arr.length === 0) return;
+    setUp('gallery'); setMsg(null);
+    try {
+      const urls = [];
+      for (const f of arr) urls.push(await uploadFile(f));
+      setGallery((g) => [...g, ...urls].slice(0, 20));
+    } catch (e) {
+      setMsg({ ok: false, t: e.message });
+    } finally { setUp(null); }
+  }
+
+  async function save() {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ banner_url: banner, station_url: station, tagline, gallery }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || '저장 실패');
+      setMsg({ ok: true, t: '꾸미기 저장됨! 팬 화면에 바로 반영돼요.' });
+      router.refresh();
+    } catch (e) {
+      setMsg({ ok: false, t: e.message });
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="sec">꾸미기 — 배너 · 갤러리</h2>
+
+      {/* 배너 */}
+      <label className="field">상단 배너 이미지</label>
+      <input ref={bannerInput} type="file" accept="image/*" hidden
+        onChange={(e) => { onBannerPick(e.target.files); e.target.value = ''; }} />
+      {banner ? (
+        <div className="thumbRow">
+          <div className="thumb bannerThumb">
+            <img src={banner} alt="배너" />
+            <button className="del" onClick={() => setBanner('')} aria-label="삭제">×</button>
+          </div>
+        </div>
+      ) : (
+        <div className="dropzone"
+          onClick={() => bannerInput.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+          onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+          onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drag'); onBannerPick(e.dataTransfer.files); }}
+        >
+          여기에 배너 이미지를 끌어다 놓거나 클릭해서 선택
+        </div>
+      )}
+      {up === 'banner' && <p className="uploading">배너 올리는 중…</p>}
+
+      <label className="field" style={{ marginTop: 14 }}>배너 클릭 시 이동할 주소 (선택)</label>
+      <input value={station} onChange={(e) => setStation(e.target.value)}
+        placeholder="예: https://www.sooplive.com/station/아이디" />
+
+      <label className="field" style={{ marginTop: 14 }}>제목 밑 한 줄 문구 (선택)</label>
+      <input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200}
+        placeholder="비우면 기본 문구가 보여요" />
+
+      {/* 갤러리 */}
+      <label className="field" style={{ marginTop: 16 }}>갤러리 이미지 (여러 장)</label>
+      <input ref={galleryInput} type="file" accept="image/*" multiple hidden
+        onChange={(e) => { onGalleryPick(e.target.files); e.target.value = ''; }} />
+      <div className="dropzone"
+        onClick={() => galleryInput.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+        onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+        onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drag'); onGalleryPick(e.dataTransfer.files); }}
+      >
+        여기에 여러 장 끌어다 놓거나 클릭해서 선택 (최대 20장)
+      </div>
+      {up === 'gallery' && <p className="uploading">갤러리 올리는 중…</p>}
+      {gallery.length > 0 && (
+        <div className="thumbRow">
+          {gallery.map((url, i) => (
+            <div className="thumb" key={i}>
+              <img src={url} alt={`갤러리 ${i + 1}`} />
+              <button className="del" aria-label="삭제"
+                onClick={() => setGallery((g) => g.filter((_, j) => j !== i))}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ marginTop: 16 }}>
+        <button className="btn" onClick={save} disabled={busy || up}>
+          {busy ? '저장 중…' : '꾸미기 저장'}
+        </button>
+      </div>
+      {msg && <p className={`msg ${msg.ok ? 'ok' : 'err'}`}>{msg.t}</p>}
+    </section>
   );
 }
 
@@ -34,7 +203,6 @@ function RouletteSection({ tables, router }) {
   const [msg, setMsg] = useState(null);
 
   async function add() {
-    // 텍스트 각 줄 "상품이름, 확률" 을 파싱
     const items = text
       .split('\n')
       .map((line) => {
@@ -81,16 +249,16 @@ function RouletteSection({ tables, router }) {
         <p className="msg">아직 등록된 룰렛표가 없어요.</p>
       ) : (
         tables.map((t) => (
-          <div key={t.id} style={{ marginBottom: 8 }}>
+          <div key={t.id} style={{ marginBottom: 10 }}>
             <b>{t.name}</b>{' '}
             <span className="msg">상품 {t.items?.length || 0}개</span>{' '}
-            <button className="btn ghost" style={{ padding: '2px 8px' }} onClick={() => del(t.id)}>
+            <button className="btn ghost" style={{ padding: '3px 10px' }} onClick={() => del(t.id)}>
               삭제
             </button>
-            <div className="items" style={{ marginTop: 4 }}>
+            <div className="items" style={{ marginTop: 6 }}>
               {(t.items || []).map((it) => (
                 <span className="chip" key={it.name}>
-                  {it.name} <span className="q">{it.prob}%</span>
+                  <span className="name">{it.name}</span> <span className="q">{it.prob}%</span>
                 </span>
               ))}
             </div>
@@ -245,7 +413,7 @@ function AddWinSection({ tables, wins, router }) {
                 <td>{w.prob ?? '-'}%</td>
                 <td>{w.qty}</td>
                 <td>
-                  <button className="btn ghost" style={{ padding: '2px 8px' }} onClick={() => cancel(w.id)}>
+                  <button className="btn ghost" style={{ padding: '3px 10px' }} onClick={() => cancel(w.id)}>
                     취소
                   </button>
                 </td>
@@ -260,7 +428,6 @@ function AddWinSection({ tables, wins, router }) {
 
 /* ---------------- 배송 처리 ---------------- */
 function DeliverySection({ viewers, router }) {
-  // 로컬 입력 상태: key = viewer_id|item_name -> done_count
   const [vals, setVals] = useState(() => {
     const o = {};
     for (const v of viewers) for (const it of v.items) o[`${v.id}|${it.name}`] = it.done;
@@ -324,7 +491,7 @@ function DeliverySection({ viewers, router }) {
                       <td style={{ width: 80 }}>
                         <button
                           className="btn ghost"
-                          style={{ padding: '4px 10px' }}
+                          style={{ padding: '5px 12px' }}
                           disabled={savingKey === key}
                           onClick={() => save(v.id, it.name, it.qty)}
                         >

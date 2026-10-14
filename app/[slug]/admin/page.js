@@ -1,5 +1,5 @@
 import { isAdmin } from '@/lib/auth';
-import { getAllWins, getTables, getFanView } from '@/lib/data';
+import { getAllWins, getTables, getFanView, getSettings } from '@/lib/data';
 import AdminClient from './AdminClient';
 import LoginForm from './LoginForm';
 
@@ -20,9 +20,11 @@ export default async function AdminPage({ params }) {
     );
   }
 
-  let tables = [], wins = [], fan = { viewers: [] };
+  let tables = [], wins = [], fan = { viewers: [] }, settings = {};
   try {
-    [tables, wins, fan] = await Promise.all([getTables(), getAllWins(), getFanView()]);
+    [tables, wins, fan, settings] = await Promise.all([
+      getTables(), getAllWins(), getFanView(), getSettings(),
+    ]);
   } catch (e) {
     return (
       <div className="shell">
@@ -35,7 +37,13 @@ export default async function AdminPage({ params }) {
 
   return (
     <div className="shell">
-      <AdminClient slug={slug} tables={tables} wins={wins} viewers={fan.viewers} />
+      <AdminClient
+        slug={slug}
+        tables={tables}
+        wins={wins}
+        viewers={fan.viewers}
+        settings={settings}
+      />
     </div>
   );
 }

@@ -1,15 +1,15 @@
 import Link from 'next/link';
-import { getFanView } from '@/lib/data';
+import { getFanView, getSettings } from '@/lib/data';
 
-export const dynamic = 'force-dynamic'; // 매 요청마다 최신 데이터
+export const dynamic = 'force-dynamic';
 
 export default async function FanPage({ params }) {
   const { slug } = await params;
   const name = process.env.NEXT_PUBLIC_STREAMER_NAME || '업보시트';
 
-  let view;
+  let view, settings;
   try {
-    view = await getFanView();
+    [view, settings] = await Promise.all([getFanView(), getSettings()]);
   } catch (e) {
     return (
       <div className="shell">
@@ -21,14 +21,29 @@ export default async function FanPage({ params }) {
   }
 
   const { viewers, total, viewerCount, threshold } = view;
+  const { banner_url, station_url, tagline, gallery } = settings;
+
+  const bannerImg = banner_url ? (
+    <img src={banner_url} alt={`${name} 배너`} />
+  ) : null;
 
   return (
     <div className="shell">
+      {banner_url &&
+        (station_url ? (
+          <a className="banner" href={station_url} target="_blank" rel="noopener noreferrer">
+            {bannerImg}
+          </a>
+        ) : (
+          <div className="banner">{bannerImg}</div>
+        ))}
+
       <header className="card cover">
-        <h1>⋆｡˚ {name} ˚｡⋆</h1>
-        <div className="sub">
-          업보 기록을 팬과 함께 · 기준 {threshold}% 이하 당첨만 집계
-        </div>
+        <div className="deco">⋆ ˚｡⋆୧ ⋆｡˚ ⋆</div>
+        <h1 className="title">{name}</h1>
+        <p className="tagline">
+          {tagline || `룰렛 업보를 팬과 함께 · 기준 ${threshold}% 이하 당첨만 집계`}
+        </p>
         <div className="stats">
           <div className="stat"><b>{viewerCount}</b><span>시청자</span></div>
           <div className="stat"><b>{total.quantity}</b><span>전체 업보</span></div>
@@ -37,7 +52,21 @@ export default async function FanPage({ params }) {
         </div>
       </header>
 
+      {gallery.length > 0 && (
+        <section className="card gallerySec">
+          <p className="secLabel">갤러리</p>
+          <div className="gallery">
+            {gallery.map((url, i) => (
+              <div className="shot" key={i}>
+                <img src={url} alt={`갤러리 ${i + 1}`} loading="lazy" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="card">
+        <p className="secLabel">업보 목록</p>
         {viewers.length === 0 ? (
           <div className="empty">아직 기록이 없어요.</div>
         ) : (
@@ -49,13 +78,13 @@ export default async function FanPage({ params }) {
                   <span className="vid">{v.id}</span>
                 </div>
                 <span className="vtotal">
-                  잔여 {v.items.reduce((s, it) => s + it.remain, 0)} / 총 {v.total}
+                  잔여 {v.items.reduce((s, it) => s + it.remain, 0)} · 총 {v.total}
                 </span>
               </div>
               <div className="items">
                 {v.items.map((it) => (
                   <span className={`chip ${it.remain === 0 ? 'full' : ''}`} key={it.name}>
-                    <span>{it.name}</span>
+                    <span className="name">{it.name}</span>
                     {it.remain > 0 ? (
                       <span className="q">×{it.remain}</span>
                     ) : (
@@ -69,10 +98,8 @@ export default async function FanPage({ params }) {
         )}
       </section>
 
-      <div style={{ textAlign: 'center' }}>
-        <Link href={`/${slug}/admin`} style={{ fontSize: 12, color: '#89a' }}>
-          관리자
-        </Link>
+      <div className="footerLink">
+        <Link href={`/${slug}/admin`}>관리자</Link>
       </div>
     </div>
   );
