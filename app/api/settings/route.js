@@ -10,8 +10,14 @@ export async function POST(req) {
   const b = await req.json().catch(() => ({}));
 
   const patch = { id: 1, updated_at: new Date().toISOString() };
-  if (b.banner_url !== undefined) patch.banner_url = b.banner_url || null;
-  if (b.station_url !== undefined) patch.station_url = b.station_url || null;
+  const textFields = [
+    'banner_url', 'station_url',
+    'left_banner_url', 'left_banner_link',
+    'right_banner_url', 'right_banner_link',
+  ];
+  for (const k of textFields) {
+    if (b[k] !== undefined) patch[k] = b[k] || null;
+  }
   if (b.tagline !== undefined) patch.tagline = (b.tagline || '').slice(0, 200) || null;
   if (b.gallery !== undefined) {
     patch.gallery = Array.isArray(b.gallery) ? b.gallery.filter((u) => typeof u === 'string').slice(0, 20) : [];

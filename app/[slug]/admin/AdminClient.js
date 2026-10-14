@@ -76,12 +76,18 @@ function ShowcaseSection({ settings, router }) {
   const [station, setStation] = useState(settings?.station_url || '');
   const [tagline, setTagline] = useState(settings?.tagline || '');
   const [gallery, setGallery] = useState(settings?.gallery || []);
+  const [leftBanner, setLeftBanner] = useState(settings?.left_banner_url || '');
+  const [leftLink, setLeftLink] = useState(settings?.left_banner_link || '');
+  const [rightBanner, setRightBanner] = useState(settings?.right_banner_url || '');
+  const [rightLink, setRightLink] = useState(settings?.right_banner_link || '');
   const [busy, setBusy] = useState(false);
-  const [up, setUp] = useState(null); // 'banner' | 'gallery'
+  const [up, setUp] = useState(null); // 'banner' | 'gallery' | 'left' | 'right'
   const [msg, setMsg] = useState(null);
 
   const bannerInput = useRef(null);
   const galleryInput = useRef(null);
+  const leftInput = useRef(null);
+  const rightInput = useRef(null);
 
   async function onBannerPick(files) {
     const f = files?.[0];
@@ -90,6 +96,19 @@ function ShowcaseSection({ settings, router }) {
     try {
       const url = await uploadFile(f);
       setBanner(url);
+    } catch (e) {
+      setMsg({ ok: false, t: e.message });
+    } finally { setUp(null); }
+  }
+
+  async function onSidePick(which, files) {
+    const f = files?.[0];
+    if (!f) return;
+    setUp(which); setMsg(null);
+    try {
+      const url = await uploadFile(f);
+      if (which === 'left') setLeftBanner(url);
+      else setRightBanner(url);
     } catch (e) {
       setMsg({ ok: false, t: e.message });
     } finally { setUp(null); }
@@ -114,7 +133,11 @@ function ShowcaseSection({ settings, router }) {
       const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ banner_url: banner, station_url: station, tagline, gallery }),
+        body: JSON.stringify({
+          banner_url: banner, station_url: station, tagline, gallery,
+          left_banner_url: leftBanner, left_banner_link: leftLink,
+          right_banner_url: rightBanner, right_banner_link: rightLink,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) throw new Error(data.error || '저장 실패');
@@ -159,6 +182,53 @@ function ShowcaseSection({ settings, router }) {
       <label className="field" style={{ marginTop: 14 }}>제목 밑 한 줄 문구 (선택)</label>
       <input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200}
         placeholder="비우면 기본 문구가 보여요" />
+
+      {/* 좌우 세로 배너 */}
+      <label className="field" style={{ marginTop: 16 }}>
+        좌우 세로 배너 (넓은 화면에서만 양옆에 보여요)
+      </label>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div style={{ flex: 1 }}>
+          <input ref={leftInput} type="file" accept="image/*" hidden
+            onChange={(e) => { onSidePick('left', e.target.files); e.target.value = ''; }} />
+          {leftBanner ? (
+            <div className="thumb bannerThumb" style={{ height: 150 }}>
+              <img src={leftBanner} alt="왼쪽 배너" />
+              <button className="del" onClick={() => setLeftBanner('')} aria-label="삭제">×</button>
+            </div>
+          ) : (
+            <div className="dropzone" onClick={() => leftInput.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+              onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drag'); onSidePick('left', e.dataTransfer.files); }}>
+              ← 왼쪽 배너
+            </div>
+          )}
+          {up === 'left' && <p className="uploading">올리는 중…</p>}
+          <input style={{ marginTop: 8 }} value={leftLink} onChange={(e) => setLeftLink(e.target.value)}
+            placeholder="클릭 시 이동 주소 (선택)" />
+        </div>
+        <div style={{ flex: 1 }}>
+          <input ref={rightInput} type="file" accept="image/*" hidden
+            onChange={(e) => { onSidePick('right', e.target.files); e.target.value = ''; }} />
+          {rightBanner ? (
+            <div className="thumb bannerThumb" style={{ height: 150 }}>
+              <img src={rightBanner} alt="오른쪽 배너" />
+              <button className="del" onClick={() => setRightBanner('')} aria-label="삭제">×</button>
+            </div>
+          ) : (
+            <div className="dropzone" onClick={() => rightInput.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('drag'); }}
+              onDragLeave={(e) => e.currentTarget.classList.remove('drag')}
+              onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('drag'); onSidePick('right', e.dataTransfer.files); }}>
+              오른쪽 배너 →
+            </div>
+          )}
+          {up === 'right' && <p className="uploading">올리는 중…</p>}
+          <input style={{ marginTop: 8 }} value={rightLink} onChange={(e) => setRightLink(e.target.value)}
+            placeholder="클릭 시 이동 주소 (선택)" />
+        </div>
+      </div>
 
       {/* 갤러리 */}
       <label className="field" style={{ marginTop: 16 }}>갤러리 이미지 (여러 장)</label>
