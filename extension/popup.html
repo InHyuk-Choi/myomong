@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --v: #8b5cf6; --v2: #a78bfa; --ink: #2b2440; --muted: #8b84a3; --line: #e9e2fb; }
+    body { width: 300px; margin: 0; font-family: system-ui, sans-serif; color: var(--ink); background: #faf7ff; }
+    .hd { background: linear-gradient(120deg, var(--v), var(--v2)); color: #fff; padding: 12px 14px; font-weight: 700; }
+    .body { padding: 14px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 3px; font-weight: 600; }
+    input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+    .rowc { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    button { margin-top: 12px; width: 100%; padding: 9px; border: none; border-radius: 8px; background: linear-gradient(120deg, var(--v), var(--v2)); color: #fff; font-weight: 700; cursor: pointer; }
+    .stat { margin-top: 12px; font-size: 12px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+    .stat b { color: var(--v); }
+    .ok { color: #16a34a; } .err { color: #dc2626; }
+    pre { white-space: pre-wrap; word-break: break-all; font-size: 10px; max-height: 120px; overflow: auto; background: #f3eefe; padding: 6px; border-radius: 6px; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="hd">묘몽 업보 수집기</div>
+  <div class="body">
+    <label>서버 주소 (내 사이트)</label>
+    <input id="serverUrl" type="text" placeholder="https://myomong-seven.vercel.app" />
+    <label>수집 토큰 (INGEST_TOKEN)</label>
+    <input id="token" type="password" placeholder="Vercel 환경변수의 INGEST_TOKEN" />
+    <div class="rowc">
+      <input id="enabled" type="checkbox" checked />
+      <label for="enabled" style="margin:0">수집 켜기</label>
+    </div>
+    <button id="save">저장</button>
+    <div class="stat" id="stat">상태 불러오는 중…</div>
+    <div class="stat">
+      마지막 받은 이벤트
+      <pre id="last">아직 없음</pre>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

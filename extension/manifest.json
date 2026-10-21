@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "묘몽 업보 수집기",
+  "version": "0.1.0",
+  "description": "위플랩 후원알림의 룰렛 당첨을 업보 사이트로 자동 전송합니다.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://weflab.com/*",
+    "https://*.vercel.app/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "업보 수집기"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://weflab.com/page/*", "https://weflab.com/user/*"],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://weflab.com/page/*", "https://weflab.com/user/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ]
+}
