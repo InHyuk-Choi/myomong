@@ -14,6 +14,7 @@ export async function POST(req) {
     'banner_url', 'station_url',
     'left_banner_url', 'left_banner_link',
     'right_banner_url', 'right_banner_link',
+    'weflab_alert_url', 'weflab_roulette_url',
   ];
   for (const k of textFields) {
     if (b[k] !== undefined) patch[k] = b[k] || null;

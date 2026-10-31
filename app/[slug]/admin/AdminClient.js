@@ -63,6 +63,7 @@ export default function AdminClient({ slug, tables, wins, viewers, settings }) {
       </div>
 
       <ShowcaseSection settings={settings} router={router} />
+      <WeflabSection settings={settings} router={router} />
       <RouletteSection tables={tables} router={router} />
       <AddWinSection tables={tables} wins={wins} router={router} />
       <DeliverySection viewers={viewers} router={router} />
@@ -258,6 +259,82 @@ function ShowcaseSection({ settings, router }) {
       <div style={{ marginTop: 16 }}>
         <button className="btn" onClick={save} disabled={busy || up}>
           {busy ? '저장 중…' : '꾸미기 저장'}
+        </button>
+      </div>
+      {msg && <p className={`msg ${msg.ok ? 'ok' : 'err'}`}>{msg.t}</p>}
+    </section>
+  );
+}
+
+/* ---------------- 위플랩 연동 주소 ---------------- */
+function WeflabSection({ settings, router }) {
+  const [alertUrl, setAlertUrl] = useState(settings?.weflab_alert_url || '');
+  const [rouletteUrl, setRouletteUrl] = useState(settings?.weflab_roulette_url || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  async function save() {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          weflab_alert_url: alertUrl.trim(),
+          weflab_roulette_url: rouletteUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || '저장 실패');
+      setMsg({ ok: true, t: '위플랩 주소 저장됨!' });
+      router.refresh();
+    } catch (e) {
+      setMsg({ ok: false, t: e.message });
+    } finally { setBusy(false); }
+  }
+
+  function copy(v) {
+    if (!v) return;
+    navigator.clipboard?.writeText(v).then(
+      () => setMsg({ ok: true, t: '복사됨!' }),
+      () => {},
+    );
+  }
+
+  return (
+    <section className="card">
+      <h2 className="sec">위플랩 연동 주소</h2>
+      <p className="msg">
+        위플랩 주소가 바뀌면 여기만 고치면 돼요. (방송 중에 열어둘 <b>후원알림</b> 주소를 보관하는 메모 겸 용도)
+      </p>
+
+      <label className="field" style={{ marginTop: 10 }}>후원알림 주소 (크롬에 열어두는 페이지)</label>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <input style={{ flex: 1 }} value={alertUrl} onChange={(e) => setAlertUrl(e.target.value)}
+          placeholder="예: https://weflab.com/page/xxxxxxxx" />
+        <button className="btn ghost" style={{ padding: '7px 12px' }}
+          onClick={() => copy(alertUrl)} disabled={!alertUrl}>복사</button>
+        {alertUrl && (
+          <a className="btn ghost" style={{ padding: '7px 12px' }}
+            href={alertUrl} target="_blank" rel="noopener noreferrer">열기</a>
+        )}
+      </div>
+
+      <label className="field" style={{ marginTop: 14 }}>룰렛확률 주소 (참고용)</label>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <input style={{ flex: 1 }} value={rouletteUrl} onChange={(e) => setRouletteUrl(e.target.value)}
+          placeholder="예: https://weflab.com/user/xxxxxxxx" />
+        <button className="btn ghost" style={{ padding: '7px 12px' }}
+          onClick={() => copy(rouletteUrl)} disabled={!rouletteUrl}>복사</button>
+        {rouletteUrl && (
+          <a className="btn ghost" style={{ padding: '7px 12px' }}
+            href={rouletteUrl} target="_blank" rel="noopener noreferrer">열기</a>
+        )}
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <button className="btn" onClick={save} disabled={busy}>
+          {busy ? '저장 중…' : '위플랩 주소 저장'}
         </button>
       </div>
       {msg && <p className={`msg ${msg.ok ? 'ok' : 'err'}`}>{msg.t}</p>}
