@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 /* ---------- 업로드 헬퍼: 올리기 전에 캔버스로 용량을 줄임 ---------- */
@@ -452,6 +452,10 @@ function AddWinSection({ tables, wins, router }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
+  // 서버에서 받은 목록을 로컬 상태로 둬서 취소/추가가 즉시 화면에 반영되게.
+  const [rows, setRows] = useState(wins);
+  useEffect(() => { setRows(wins); }, [wins]);
+
   function set(k, v) { setF((p) => ({ ...p, [k]: v })); }
 
   function pickItem(nm) {
@@ -487,12 +491,20 @@ function AddWinSection({ tables, wins, router }) {
 
   async function cancel(id) {
     if (!confirm('이 당첨 기록을 취소할까요?')) return;
-    await fetch('/api/wins/cancel', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id }),
-    });
-    router.refresh();
+    const prev = rows;
+    setRows((r) => r.filter((w) => w.id !== id)); // 화면에서 즉시 제거
+    try {
+      const res = await fetch('/api/wins/cancel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) throw new Error();
+      router.refresh(); // 팬 화면/집계도 동기화
+    } catch {
+      setRows(prev); // 실패하면 되돌리기
+      setMsg({ ok: false, t: '취소 실패 — 다시 시도해 주세요.' });
+    }
   }
 
   return (
@@ -545,7 +557,7 @@ function AddWinSection({ tables, wins, router }) {
       {msg && <p className={`msg ${msg.ok ? 'ok' : 'err'}`}>{msg.t}</p>}
 
       <h2 className="sec">최근 당첨 기록</h2>
-      {wins.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="msg">아직 없어요.</p>
       ) : (
         <table>
@@ -553,7 +565,7 @@ function AddWinSection({ tables, wins, router }) {
             <tr><th>시청자</th><th>상품</th><th>확률</th><th>수량</th><th></th></tr>
           </thead>
           <tbody>
-            {wins.slice(0, 50).map((w) => (
+            {rows.slice(0, 50).map((w) => (
               <tr key={w.id}>
                 <td>{w.viewer_nick}<br /><span className="msg">{w.viewer_id}</span></td>
                 <td>{w.item_name}</td>
