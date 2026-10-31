@@ -1,7 +1,8 @@
 import './globals.css';
+import { SITE_NAME } from '@/lib/config';
 
 export const metadata = {
-  title: process.env.NEXT_PUBLIC_STREAMER_NAME || '업보시트',
+  title: SITE_NAME,
   description: '스트리머 업보 기록을 팬과 함께 확인하는 페이지',
 };
 

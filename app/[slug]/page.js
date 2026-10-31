@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getFanView, getSettings } from '@/lib/data';
 import SparkleCursor from '@/components/SparkleCursor';
+import { SITE_NAME } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ function SideBanner({ url, link, side }) {
 
 export default async function FanPage({ params }) {
   const { slug } = await params;
-  const name = process.env.NEXT_PUBLIC_STREAMER_NAME || '업보시트';
+  const name = SITE_NAME;
 
   let view, settings;
   try {
