@@ -67,6 +67,7 @@ export default async function FanPage({ params, searchParams }) {
   return (
     <>
       <SparkleCursor />
+      <a className="adminLink" href={`/${slug}/admin`}>관리자</a>
       <LeftBanner url={left_banner_url} link={left_banner_link} />
       <NoticeSide notice={notice} />
 
@@ -118,7 +119,7 @@ export default async function FanPage({ params, searchParams }) {
 
           {!q && (
             <p className="searchHint">
-              본인 <b>닉네임</b>이나 <b>아이디</b>를 검색하면 내 업보 · {coinLabel}가 나와요.
+              본인 <b>닉네임</b>이나 <b>아이디</b>를 검색하면 내 업보와 {coinLabel} 개수가 나와요.
               (검색 전에는 다른 사람 기록이 보이지 않아요)
             </p>
           )}

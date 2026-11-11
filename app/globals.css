@@ -467,6 +467,16 @@ input.num { width: 64px; text-align: center; }
   white-space: pre-wrap; word-break: break-word;
 }
 
+/* ---- 우상단 관리자 링크 ---- */
+.adminLink {
+  position: fixed; top: 12px; right: 14px; z-index: 20;
+  font-size: 12px; font-weight: 700; color: var(--violet-3);
+  background: rgba(255,255,255,0.72); backdrop-filter: blur(6px);
+  padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line);
+  text-decoration: none; box-shadow: var(--shadow-sm);
+}
+.adminLink:hover { background: #fff; color: var(--violet-4, #6d28d9); }
+
 /* ---- 검색 ---- */
 .searchRow { display: flex; gap: 10px; align-items: center; }
 .searchInput {
