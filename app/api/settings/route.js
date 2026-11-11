@@ -20,6 +20,9 @@ export async function POST(req) {
     if (b[k] !== undefined) patch[k] = b[k] || null;
   }
   if (b.tagline !== undefined) patch.tagline = (b.tagline || '').slice(0, 200) || null;
+  if (b.notice !== undefined) patch.notice = (b.notice || '').slice(0, 2000) || null;
+  if (b.upbo_keywords !== undefined) patch.upbo_keywords = (b.upbo_keywords || '').slice(0, 1000) || null;
+  if (b.coin_keyword !== undefined) patch.coin_keyword = (b.coin_keyword || '').slice(0, 100) || null;
   if (b.gallery !== undefined) {
     patch.gallery = Array.isArray(b.gallery) ? b.gallery.filter((u) => typeof u === 'string').slice(0, 20) : [];
   }
