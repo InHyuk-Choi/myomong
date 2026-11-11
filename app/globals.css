@@ -487,3 +487,62 @@ input.num { width: 64px; text-align: center; }
 }
 .searchInput:focus { border-color: var(--violet-3); box-shadow: 0 0 0 3px rgba(167,139,250,0.25); }
 .searchHint { margin: 14px 2px 0; font-size: 13px; line-height: 1.6; color: var(--violet-3); }
+
+/* ---- 한 줄 통계 ---- */
+.statline {
+  margin: 10px 0 0; font-size: 12.5px; color: var(--violet-3);
+  line-height: 1.7;
+}
+.statline b { color: var(--violet-4, #6d28d9); font-weight: 800; }
+
+/* ---- 탭바 ---- */
+.tabbar {
+  display: flex; gap: 6px; margin-bottom: 14px;
+  background: rgba(167,139,250,0.12); padding: 5px; border-radius: 99px;
+}
+.tab {
+  flex: 1; text-align: center; padding: 9px 12px; border-radius: 99px;
+  font-size: 13.5px; font-weight: 700; color: var(--violet-3);
+  text-decoration: none; transition: all 0.18s ease;
+}
+.tab:hover { color: var(--violet-4, #6d28d9); }
+.tab.active {
+  background: #fff; color: var(--violet-4, #6d28d9);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- 장부 표 ---- */
+.ledger { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ledger thead th {
+  text-align: left; font-size: 11.5px; font-weight: 800; color: var(--violet-3);
+  letter-spacing: 0.4px; padding: 0 8px 8px; border-bottom: 1px solid var(--line);
+}
+.ledger thead th:last-child { text-align: right; }
+.ledger tbody td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ledger tbody tr:last-child td { border-bottom: none; }
+.lnick { font-weight: 700; color: var(--ink, #3b2e58); }
+.lid { margin-left: 5px; font-size: 11.5px; color: var(--violet-3); }
+.lcount { text-align: right; font-weight: 800; color: var(--violet-4, #6d28d9); white-space: nowrap; }
+
+/* ---- 배지 ---- */
+.badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.badge {
+  display: inline-flex; align-items: center; padding: 4px 9px;
+  font-size: 12px; font-weight: 600; border-radius: 8px;
+  background: rgba(167,139,250,0.16); color: var(--violet-4, #6d28d9);
+  border: 1px solid var(--line);
+}
+.badge.done { background: rgba(0,0,0,0.04); color: var(--violet-3); text-decoration: line-through; opacity: 0.75; }
+.badge.coin { background: rgba(250,204,21,0.16); color: #a16207; border-color: rgba(250,204,21,0.4); }
+.muted { font-size: 13px; color: var(--violet-3); }
+
+/* ---- 룰렛 확률표 (접기) ---- */
+.ratesBox summary {
+  cursor: pointer; font-size: 14.5px; font-weight: 700; color: var(--violet-4, #6d28d9);
+  list-style: none;
+}
+.ratesBox summary::-webkit-details-marker { display: none; }
+.ratesBox summary::before { content: '▸ '; }
+.ratesBox[open] summary::before { content: '▾ '; }
+.ratesBody { margin-top: 12px; }
+.ledgerNote { text-align: center; font-size: 11.5px; color: var(--violet-3); margin: 18px 0 8px; }
