@@ -1,0 +1,12 @@
+{
+  "name": "myomong-auto-collector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "위플랩 룰렛 당첨을 24시간 자동 수집해 업보 사이트로 보내는 워커 (Railway)",
+  "scripts": {
+    "start": "node worker.js"
+  },
+  "dependencies": {
+    "playwright": "1.48.2"
+  }
+}
