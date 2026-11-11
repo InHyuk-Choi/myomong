@@ -1,0 +1,38 @@
+name: 수집기 이미지 빌드
+
+# railway/ 폴더가 바뀌어 push 될 때마다 "완제품 이미지"를 자동으로 만들어
+# GitHub 컨테이너 레지스트리(ghcr.io)에 올립니다. 묘몽은 이 이미지만 Railway에서 받으면 됩니다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'railway/**'
+      - '.github/workflows/collector-image.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 소유자 이름 소문자로
+        id: lc
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: ghcr 로그인
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 빌드 & 푸시
+        uses: docker/build-push-action@v6
+        with:
+          context: ./railway
+          push: true
+          tags: ghcr.io/${{ steps.lc.outputs.owner }}/myomong-collector:latest
