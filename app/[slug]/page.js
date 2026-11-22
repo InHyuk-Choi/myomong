@@ -49,8 +49,19 @@ export default async function FanPage({ params }) {
     left_banner_url, left_banner_link,
     notice, coin_keyword, weflab_roulette_url,
   } = settings;
-  const coinLabel = (coin_keyword || '').trim() || '코인';
+  const coinLabel =
+    (coin_keyword || '').split(/[\n,]/).map((s) => s.trim()).filter(Boolean)[0] || '코인';
   const bannerImg = banner_url ? <img src={banner_url} alt={`${name} 배너`} /> : null;
+
+  // 관리자면 전체 시청자 목록을 바로 보여줌 (팬은 검색해야 보임)
+  const allViewers = admin
+    ? view.viewers.map((v) => ({
+        id: v.id,
+        nick: v.nick,
+        coin: v.coin,
+        items: v.items.map((it) => ({ name: it.name, remain: it.remain, memo: it.memo || '' })),
+      }))
+    : null;
 
   return (
     <>
@@ -86,7 +97,7 @@ export default async function FanPage({ params }) {
           </section>
         )}
 
-        <FanSearch coinLabel={coinLabel} isAdmin={admin} />
+        <FanSearch coinLabel={coinLabel} isAdmin={admin} allViewers={allViewers} />
 
         {/* 룰렛 확률표 (접기/펼치기) */}
         <details className="card ratesBox">

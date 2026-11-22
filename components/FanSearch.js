@@ -51,12 +51,19 @@ function MemoRow({ viewerId, itemName, initial, isAdmin }) {
     );
 }
 
-export default function FanSearch({ coinLabel = '코인', isAdmin = false }) {
+export default function FanSearch({ coinLabel = '코인', isAdmin = false, allViewers = null }) {
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('upbo');
-  const [results, setResults] = useState(null); // null=아직, []=결과없음
+  // 관리자면 전체 목록으로 시작, 팬이면 검색해야 보임(null)
+  const [results, setResults] = useState(allViewers);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState('');
+
+  function showAll() {
+    setQ('');
+    setSearched('');
+    setResults(allViewers);
+  }
 
   async function onSearch(e) {
     e.preventDefault();
@@ -77,7 +84,7 @@ export default function FanSearch({ coinLabel = '코인', isAdmin = false }) {
 
   return (
     <section className="card">
-      <p className="secLabel">내 업보 확인</p>
+      <p className="secLabel">{isAdmin ? '전체 업보 (관리자)' : '내 업보 확인'}</p>
       <form className="searchRow" onSubmit={onSearch}>
         <input
           className="searchInput"
@@ -89,6 +96,9 @@ export default function FanSearch({ coinLabel = '코인', isAdmin = false }) {
         <button className="btn" type="submit" disabled={loading}>
           {loading ? '찾는 중…' : '찾기'}
         </button>
+        {isAdmin && (
+          <button type="button" className="btn ghost" onClick={showAll}>전체 보기</button>
+        )}
       </form>
 
       {results === null && (

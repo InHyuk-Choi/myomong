@@ -111,9 +111,13 @@ function RulesSection({ settings, router }) {
         비워두면 옛 방식(6% 이하)으로 동작해요.
       </p>
 
-      <label className="field" style={{ marginTop: 14 }}>코인 단어 (예: 묭코인)</label>
-      <input value={coin} onChange={(e) => setCoin(e.target.value)} placeholder="묭코인" />
-      <p className="msg">이 단어가 들어간 당첨은 업보 대신 <b>코인 개수</b>로 쌓여요.</p>
+      <label className="field" style={{ marginTop: 14 }}>코인으로 칠 단어 (한 줄에 하나)</label>
+      <textarea rows={3} value={coin} onChange={(e) => setCoin(e.target.value)}
+        placeholder={'묭코인'} />
+      <p className="msg">
+        이 단어가 들어간 당첨은 업보 대신 <b>코인 개수</b>로 쌓여요.
+        (맨 위 단어가 화면에 표시되는 코인 이름이 돼요)
+      </p>
 
       <label className="field" style={{ marginTop: 14 }}>공지사항</label>
       <textarea rows={4} value={notice} onChange={(e) => setNotice(e.target.value)}
