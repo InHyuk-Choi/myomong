@@ -547,3 +547,29 @@ input.num { width: 64px; text-align: center; }
 .ratesBox[open] summary::before { content: '▾ '; }
 .ratesBody { margin-top: 12px; }
 .ledgerNote { text-align: center; font-size: 11.5px; color: var(--violet-3); margin: 18px 0 8px; }
+
+/* ---- 팬 화면 업보(항목별 + 메모) ---- */
+.fanViewer {
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm, 12px);
+  background: rgba(255,255,255,0.5); margin-bottom: 12px;
+}
+.fvHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.fvRemain { font-size: 12px; font-weight: 800; color: var(--violet-4, #6d28d9); white-space: nowrap; }
+.fvItem {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 7px 0; border-top: 1px dashed var(--line);
+}
+.fvItem:first-of-type { border-top: none; }
+
+.memoView { cursor: default; font-size: 12.5px; }
+.memoText { color: var(--violet-3); }
+.memoAdd { color: var(--violet-3); opacity: 0.7; cursor: pointer; }
+.memoAdd:hover { opacity: 1; text-decoration: underline; }
+.memoEdit { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 180px; }
+.memoInput {
+  flex: 1; min-width: 100px; padding: 6px 10px; font-size: 13px;
+  border-radius: 8px; border: 1px solid var(--line); background: #fff;
+  color: var(--ink, #3b2e58); outline: none;
+}
+.memoInput:focus { border-color: var(--violet-3); }
+.memoBtn { padding: 5px 10px !important; font-size: 12px; }

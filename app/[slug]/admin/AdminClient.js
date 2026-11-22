@@ -441,18 +441,9 @@ function AddWinSection({ tables, wins, router }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  // 목록을 로컬 상태로 둬서 취소/메모가 즉시 반영됨.
+  // 목록을 로컬 상태로 둬서 취소가 즉시 반영됨.
   const [rows, setRows] = useState(wins);
   useEffect(() => { setRows(wins); }, [wins]);
-
-  // 메모 입력값 (id별)
-  const [memoVals, setMemoVals] = useState({});
-  useEffect(() => {
-    const o = {};
-    for (const w of wins) o[w.id] = w.memo || '';
-    setMemoVals(o);
-  }, [wins]);
-  const [memoSaving, setMemoSaving] = useState(null);
 
   function set(k, v) { setF((p) => ({ ...p, [k]: v })); }
 
@@ -505,25 +496,6 @@ function AddWinSection({ tables, wins, router }) {
     }
   }
 
-  async function saveMemo(id) {
-    setMemoSaving(id);
-    try {
-      const res = await fetch('/api/wins/memo', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id, memo: memoVals[id] || '' }),
-      });
-      if (!res.ok) throw new Error();
-      setRows((r) => r.map((w) => (w.id === id ? { ...w, memo: memoVals[id] || '' } : w)));
-      setMsg({ ok: true, t: '메모 저장됨' });
-      router.refresh();
-    } catch {
-      setMsg({ ok: false, t: '메모 저장 실패' });
-    } finally {
-      setMemoSaving(null);
-    }
-  }
-
   return (
     <section className="card">
       <h2 className="sec">＋ 당첨 기록 추가 (손 입력)</h2>
@@ -573,13 +545,13 @@ function AddWinSection({ tables, wins, router }) {
       </button>
       {msg && <p className={`msg ${msg.ok ? 'ok' : 'err'}`}>{msg.t}</p>}
 
-      <h2 className="sec">최근 당첨 기록 (메모 가능)</h2>
+      <h2 className="sec">최근 당첨 기록</h2>
       {rows.length === 0 ? (
         <p className="msg">아직 없어요.</p>
       ) : (
         <table>
           <thead>
-            <tr><th>시청자</th><th>상품</th><th>확률</th><th>수량</th><th>메모</th><th></th></tr>
+            <tr><th>시청자</th><th>상품</th><th>확률</th><th>수량</th><th></th></tr>
           </thead>
           <tbody>
             {rows.slice(0, 50).map((w) => (
@@ -588,20 +560,6 @@ function AddWinSection({ tables, wins, router }) {
                 <td>{w.item_name}</td>
                 <td>{w.prob ?? '-'}%</td>
                 <td>{w.qty}</td>
-                <td style={{ minWidth: 160 }}>
-                  <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-                    <input
-                      style={{ flex: 1, minWidth: 90 }}
-                      value={memoVals[w.id] ?? ''}
-                      onChange={(e) => setMemoVals((p) => ({ ...p, [w.id]: e.target.value }))}
-                      placeholder="메모"
-                    />
-                    <button className="btn ghost" style={{ padding: '4px 9px' }}
-                      disabled={memoSaving === w.id} onClick={() => saveMemo(w.id)}>
-                      {memoSaving === w.id ? '…' : '저장'}
-                    </button>
-                  </div>
-                </td>
                 <td>
                   <button className="btn ghost" style={{ padding: '3px 10px' }} onClick={() => cancel(w.id)}>
                     취소

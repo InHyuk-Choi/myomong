@@ -1,4 +1,5 @@
 import { getAdminView, getSettings, getTables } from '@/lib/data';
+import { isAdmin } from '@/lib/auth';
 import SparkleCursor from '@/components/SparkleCursor';
 import FanSearch from '@/components/FanSearch';
 import { SITE_NAME } from '@/lib/config';
@@ -29,6 +30,7 @@ function NoticeSide({ notice }) {
 export default async function FanPage({ params }) {
   const { slug } = await params;
   const name = SITE_NAME;
+  const admin = await isAdmin();
 
   let view, settings, tables;
   try {
@@ -84,7 +86,7 @@ export default async function FanPage({ params }) {
           </section>
         )}
 
-        <FanSearch coinLabel={coinLabel} />
+        <FanSearch coinLabel={coinLabel} isAdmin={admin} />
 
         {/* 룰렛 확률표 (접기/펼치기) */}
         <details className="card ratesBox">

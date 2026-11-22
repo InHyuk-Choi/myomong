@@ -13,7 +13,7 @@ export async function GET(req) {
       id: v.id,
       nick: v.nick,
       coin: v.coin,
-      items: v.items.map((it) => ({ name: it.name, remain: it.remain })),
+      items: v.items.map((it) => ({ name: it.name, remain: it.remain, memo: it.memo || '' })),
     }));
     return NextResponse.json({ viewers: slim });
   } catch (e) {
