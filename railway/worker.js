@@ -10,6 +10,7 @@ const SERVER_URL = (process.env.SERVER_URL || '').replace(/\/+$/, '');
 const INGEST_TOKEN = process.env.INGEST_TOKEN || '';
 const ALERT_URL = process.env.ALERT_URL || '';
 const RELOAD_MIN = Number(process.env.RELOAD_MIN || 30); // N분마다 페이지 새로고침
+const DEBUG = process.env.DEBUG === '1' || String(process.env.DEBUG).toLowerCase() === 'true';
 
 if (!SERVER_URL || !INGEST_TOKEN || !ALERT_URL) {
   console.error('❌ 환경변수 필요: SERVER_URL, INGEST_TOKEN, ALERT_URL');
@@ -46,6 +47,7 @@ function tap() {
         ws.addEventListener('message', function (ev) {
           const data = ev.data;
           if (typeof data !== 'string') return;
+          if (window.__WF_DEBUG && data.slice(0, 2) === '42') post({ __debug: true, kind: 'ws', raw: data.slice(0, 700) });
           if (data.slice(0, 2) !== '42') return;
           if (data.indexOf('roulette') < 0) return;
           const i = data.indexOf('[');
@@ -72,6 +74,7 @@ function tap() {
     XMLHttpRequest.prototype.send = function (body) {
       try {
         const info = this.__wf || {};
+        if (window.__WF_DEBUG && String(info.url || '').indexOf('/api/') >= 0) post({ __debug: true, kind: 'xhr', url: info.url, method: info.method, body: parseForm(body) });
         const kind = looksRelevant(info.url, body);
         if (kind) post({ source: kind, url: info.url, method: info.method, body: parseForm(body) });
       } catch (e) {}
@@ -85,6 +88,7 @@ function tap() {
         const url = typeof input === 'string' ? input : (input && input.url);
         const body = init && init.body;
         const bodyStr = typeof body === 'string' ? body : '';
+        if (window.__WF_DEBUG && String(url || '').indexOf('/api/') >= 0) post({ __debug: true, kind: 'fetch', url, method: (init && init.method) || 'GET', body: parseForm(bodyStr) });
         const kind = looksRelevant(url, bodyStr);
         if (kind) post({ source: kind, url, method: (init && init.method) || 'GET', body: parseForm(bodyStr) });
       } catch (e) {}
@@ -94,6 +98,11 @@ function tap() {
 }
 
 async function send(evt) {
+  // 디버그 이벤트는 서버로 안 보내고, Railway 로그에만 찍음
+  if (evt && evt.__debug) {
+    console.log(new Date().toISOString(), 'DEBUG', evt.kind, evt.url || '', JSON.stringify(evt.body || evt.raw || '').slice(0, 1000));
+    return;
+  }
   try {
     const res = await fetch(SERVER_URL + '/api/capture', {
       method: 'POST',
@@ -114,7 +123,7 @@ async function run() {
   const closed = new Promise((res) => browser.on('disconnected', res));
   const context = await browser.newContext();
   await context.exposeBinding('__wfupboReport', (_src, evt) => send(evt));
-  await context.addInitScript(tap);
+  await context.addInitScript(`window.__WF_DEBUG = ${DEBUG}; (${tap.toString()})();`);
 
   const page = await context.newPage();
   await page.goto(ALERT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
