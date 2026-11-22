@@ -27,8 +27,10 @@ function MemoRow({ viewerId, itemName, initial, isAdmin }) {
     }
   }
 
-  if (isAdmin) {
-    return editing ? (
+  // 팬(비관리자)에게는 메모를 아예 안 보여줌
+  if (!isAdmin) return null;
+
+  return editing ? (
       <div className="memoEdit">
         <input
           className="memoInput"
@@ -47,9 +49,6 @@ function MemoRow({ viewerId, itemName, initial, isAdmin }) {
         {memo ? <span className="memoText">📝 {memo}</span> : <span className="memoAdd">＋ 메모 추가</span>}
       </div>
     );
-  }
-  // 팬: 메모 있으면 보여주기만
-  return memo ? <div className="memoView"><span className="memoText">📝 {memo}</span></div> : null;
 }
 
 export default function FanSearch({ coinLabel = '코인', isAdmin = false }) {
